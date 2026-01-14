@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Forecast</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 10% 20%, #243b55 0, #141e30 60%);
+      color: #f4f6fb;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px;
+    }
+
+    .tabs {
+      width: min(960px, 100%);
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 6px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .tab:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .tab.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #f4f6fb;
+      font-weight: 600;
+    }
+
+    .card {
+      width: min(960px, 100%);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+      padding: 24px 28px 28px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      letter-spacing: 0.01em;
+    }
+
+    .updated {
+      font-size: 0.95rem;
+      opacity: 0.8;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 0.95rem;
+    }
+
+    .pill span {
+      font-weight: 600;
+    }
+
+    .grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+    }
+
+    .tile {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .tile h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .temp {
+      margin: 6px 0 2px;
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .desc {
+      margin: 0;
+      opacity: 0.9;
+      font-size: 0.95rem;
+    }
+
+    .error {
+      color: #ffb4a2;
+      margin-top: 12px;
+    }
+
+    button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.14);
+      color: inherit;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .unit-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 0.9rem;
+    }
+
+    .unit-toggle button {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      min-width: 40px;
+    }
+
+    .unit-toggle button:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .unit-toggle button.active {
+      background: rgba(255, 255, 255, 0.2);
+      color: #f4f6fb;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="tabs" role="tablist">
+    <button class="tab active" role="tab" aria-selected="true" data-city="singapore">Singapore</button>
+    <button class="tab" role="tab" aria-selected="false" data-city="sofia">Sofia</button>
+    <button class="tab" role="tab" aria-selected="false" data-city="belgrade">Belgrade</button>
+  </div>
+  <div class="card">
+    <header>
+      <div>
+        <h1 id="cityName">Singapore Weather</h1>
+        <div class="updated" id="updated">Loading latest data…</div>
+      </div>
+      <div class="pill">
+        <span aria-hidden="true">📍</span>
+        <span id="coordinates">1.3521°N, 103.8198°E</span>
+      </div>
+    </header>
+
+    <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+      <button id="refreshBtn">Refresh</button>
+      <div class="unit-toggle">
+        <button class="unit-btn active" data-unit="celsius">°C</button>
+        <button class="unit-btn" data-unit="fahrenheit">°F</button>
+      </div>
+      <div id="status" aria-live="polite"></div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <div class="error" id="error" role="alert"></div>
+  </div>
+
+  <script>
+    const gridEl = document.getElementById("grid");
+    const errorEl = document.getElementById("error");
+    const updatedEl = document.getElementById("updated");
+    const statusEl = document.getElementById("status");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const cityNameEl = document.getElementById("cityName");
+    const coordinatesEl = document.getElementById("coordinates");
+    const tabButtons = document.querySelectorAll(".tab");
+    const unitButtons = document.querySelectorAll(".unit-btn");
+
+    let temperatureUnit = "celsius"; // "celsius" or "fahrenheit"
+    let currentWeatherData = null; // Store current weather data
+
+    const cities = {
+      singapore: {
+        name: "Singapore",
+        latitude: "1.3521",
+        longitude: "103.8198",
+        timezone: "Asia/Singapore",
+        coordinates: "1.3521°N, 103.8198°E"
+      },
+      sofia: {
+        name: "Sofia",
+        latitude: "42.6975",
+        longitude: "23.3241",
+        timezone: "Europe/Sofia",
+        coordinates: "42.6975°N, 23.3241°E"
+      },
+      belgrade: {
+        name: "Belgrade",
+        latitude: "44.7866",
+        longitude: "20.4489",
+        timezone: "Europe/Belgrade",
+        coordinates: "44.7866°N, 20.4489°E"
+      }
+    };
+
+    let currentCity = "singapore";
+
+    function getEndpoint(cityKey) {
+      const city = cities[cityKey];
+      const endpoint = new URL("https://api.open-meteo.com/v1/forecast");
+      endpoint.search = new URLSearchParams({
+        latitude: city.latitude,
+        longitude: city.longitude,
+        current: ["temperature_2m", "relative_humidity_2m", "weather_code"].join(","),
+        daily: ["weather_code", "temperature_2m_max", "temperature_2m_min"].join(","),
+        timezone: city.timezone
+      }).toString();
+      return endpoint;
+    }
+
+    const weatherText = {
+      0: "Clear sky",
+      1: "Mainly clear",
+      2: "Partly cloudy",
+      3: "Overcast",
+      45: "Fog",
+      48: "Depositing rime fog",
+      51: "Light drizzle",
+      53: "Moderate drizzle",
+      55: "Dense drizzle",
+      56: "Light freezing drizzle",
+      57: "Dense freezing drizzle",
+      61: "Slight rain",
+      63: "Moderate rain",
+      65: "Heavy rain",
+      66: "Light freezing rain",
+      67: "Heavy freezing rain",
+      71: "Slight snow",
+      73: "Moderate snow",
+      75: "Heavy snow",
+      77: "Snow grains",
+      80: "Light showers",
+      81: "Moderate showers",
+      82: "Violent showers",
+      85: "Light snow showers",
+      86: "Heavy snow showers",
+      95: "Thunderstorm",
+      96: "Thunderstorm with hail",
+      99: "Thunderstorm with heavy hail"
+    };
+
+    function formatDate(dateStr, locale = "en-SG") {
+      const date = new Date(dateStr);
+      return date.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+    }
+
+    function celsiusToFahrenheit(celsius) {
+      return (celsius * 9/5) + 32;
+    }
+
+    function formatTemperature(celsius) {
+      if (temperatureUnit === "fahrenheit") {
+        const fahrenheit = celsiusToFahrenheit(celsius);
+        return `${Math.round(fahrenheit)}°F`;
+      }
+      return `${Math.round(celsius)}°C`;
+    }
+
+    function switchCity(cityKey) {
+      currentCity = cityKey;
+      const city = cities[cityKey];
+      
+      // Update tab states
+      tabButtons.forEach(tab => {
+        const isActive = tab.dataset.city === cityKey;
+        tab.classList.toggle("active", isActive);
+        tab.setAttribute("aria-selected", isActive);
+      });
+
+      // Update header
+      cityNameEl.textContent = `${city.name} Weather`;
+      coordinatesEl.textContent = city.coordinates;
+
+      // Fetch weather for new city
+      fetchWeather();
+    }
+
+    function render(data) {
+      currentWeatherData = data; // Store data for unit switching
+      const { current, daily } = data;
+      const city = cities[currentCity];
+      const locale = city.timezone.includes("Asia") ? "en-SG" : city.timezone.includes("Europe") ? "en-GB" : "en-US";
+      
+      updatedEl.textContent = `Updated ${new Date().toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}`;
+      statusEl.textContent = "";
+
+      const items = [];
+      // Current conditions tile
+      items.push(`
+        <div class="tile">
+          <h3>Now</h3>
+          <div class="temp">${formatTemperature(current.temperature_2m)}</div>
+          <p class="desc">${weatherText[current.weather_code] || "—"}</p>
+          <p class="desc">Humidity: ${current.relative_humidity_2m}%</p>
+        </div>
+      `);
+
+      // Daily forecast tiles
+      daily.time.forEach((day, idx) => {
+        const max = daily.temperature_2m_max[idx];
+        const min = daily.temperature_2m_min[idx];
+        const code = daily.weather_code[idx];
+        items.push(`
+          <div class="tile">
+            <h3>${idx === 0 ? "Today" : formatDate(day, locale)}</h3>
+            <div class="temp">${formatTemperature(min)} / ${formatTemperature(max)}</div>
+            <p class="desc">${weatherText[code] || "—"}</p>
+          </div>
+        `);
+      });
+
+      gridEl.innerHTML = items.join("");
+    }
+
+    function switchTemperatureUnit(unit) {
+      temperatureUnit = unit;
+      
+      // Update button states
+      unitButtons.forEach(btn => {
+        const isActive = btn.dataset.unit === unit;
+        btn.classList.toggle("active", isActive);
+      });
+
+      // Re-render with new unit if we have data
+      if (currentWeatherData) {
+        render(currentWeatherData);
+      }
+    }
+
+    async function fetchWeather() {
+      errorEl.textContent = "";
+      statusEl.textContent = "Fetching latest forecast…";
+      refreshBtn.disabled = true;
+      try {
+        const endpoint = getEndpoint(currentCity);
+        const res = await fetch(endpoint.toString());
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+        const data = await res.json();
+        render(data);
+      } catch (err) {
+        console.error(err);
+        errorEl.textContent = "Could not load weather right now. Please try again shortly.";
+        statusEl.textContent = "";
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    // Tab switching
+    tabButtons.forEach(tab => {
+      tab.addEventListener("click", () => {
+        switchCity(tab.dataset.city);
+      });
+    });
+
+    // Temperature unit switching
+    unitButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        switchTemperatureUnit(btn.dataset.unit);
+      });
+    });
+
+    refreshBtn.addEventListener("click", fetchWeather);
+    fetchWeather();
+  </script>
+</body>
+</html>
+
+
+
